@@ -6,6 +6,8 @@ Voice agents get booking dates wrong, and standard date parsers return nothing f
 
 **[Try the live demo](https://indic-booking-guard.vercel.app)** (synthetic data only)
 
+![The demo page: a caller mentions chest pain, so the guard does not book and says to call 108](docs/images/demo.png)
+
 | The caller says | What happens |
 |---|---|
 | `kal shaam sawa paanch baje appointment chahiye, naam Ramesh` | Tomorrow, 17:15. Booked if the slot is open. |
