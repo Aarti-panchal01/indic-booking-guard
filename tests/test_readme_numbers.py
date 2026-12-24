@@ -1,4 +1,4 @@
-"""The README's blind ledger must match what eval/ledger.py recomputes from the committed blind-run files.
+"""The blind ledger in docs/EVALUATION.md must match what eval/ledger.py recomputes from the committed blind-run files.
 
 Added after a hand-typed ledger cell was found wrong (OOV v2 wrong bookings 5 vs 6).
 """
@@ -21,11 +21,11 @@ def _rows(text: str, start: str) -> list[list[str]]:
     return out
 
 
-def test_readme_blind_ledger_matches_recomputed():
+def test_documented_blind_ledger_matches_recomputed():
     subprocess.run([sys.executable, "-I", str(BUILD / "eval" / "ledger.py")], check=True, capture_output=True)
     header = "| Blind run | Guard at |"
     computed = _rows((BUILD / "eval" / "BLIND_LEDGER.md").read_text(encoding="utf-8"), header)
-    readme = _rows((BUILD / "README.md").read_text(encoding="utf-8"), header)
+    readme = _rows((BUILD / "docs" / "EVALUATION.md").read_text(encoding="utf-8"), header)
     assert len(computed) == len(readme) >= 7
     for c, r in zip(computed, readme):
         assert c[1:] == r[1:], (c, r)   # every cell except the label

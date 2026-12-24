@@ -112,7 +112,8 @@ KIND = {"book": "Booked", "ask_again": "Ask again", "handoff": "Handoff to staff
 def card(dec: Decision, model_error: Optional[str]) -> dict:
     """What the page shows: a label, the resolved slot, and which checks passed or failed and why."""
     if dec.action == "escalate":
-        label = "Urgent escalation: call 108" if dec.tier != "human_check" else "Human check: staff call back now"
+        label = {"human_check": "Human check: staff call back now",
+                 "crisis": "Crisis: a person calls now"}.get(dec.tier, "Urgent escalation: call 108")
     else:
         label = KIND.get(dec.action, dec.action)
         if dec.action == "ask_again" and dec.reason:
@@ -130,6 +131,8 @@ def card(dec: Decision, model_error: Optional[str]) -> dict:
         "handoff": "Not a new booking (cancel, reschedule, fees or advice), so it goes to the staff list.",
         "write_failed": "The register write failed, so the caller is told it is NOT confirmed.",
     }.get(dec.action, "")
+    if dec.tier == "crisis":
+        why = "The caller may be thinking about ending their life, so nothing is booked and a person takes over."
     out = {"label": label, "action": dec.action, "tier": dec.tier, "reason": dec.reason, "date": dec.date,
            "time": dec.time, "name": dec.name, "confirmed": dec.confirmed, "say": dec.say, "why": why, "checks": checks}
     if model_error:
