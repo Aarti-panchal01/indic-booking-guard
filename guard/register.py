@@ -12,6 +12,8 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Optional
 
+from .safety import name_ok
+
 DATA = Path(__file__).resolve().parent.parent / "data"
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -70,6 +72,8 @@ class Register:
     def book(self, d: date, t: time, name: str, source: str = "agent") -> str:
         if self.fail_writes:
             raise RegisterWriteError("register write timed out")
+        if not name_ok(name):  # second lock: callers other than the guard write here too
+            raise RegisterWriteError("name has characters that are not allowed")
         slot = f"{d.isoformat()}T{t.strftime('%H:%M')}"
         try:
             self.db.execute("INSERT INTO bookings VALUES (?, ?, ?)", (slot, name, source))

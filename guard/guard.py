@@ -17,6 +17,7 @@ from .normalise import (DAYPARTS, FRAC_POST, FRAC_PRE, FRAC_WHOLE, HEDGES, NUM_W
                         WINDOW, DayExpr, Parse, parse, resolve_day, resolve_time, tokenize, unknown_near, weekday_conflict)
 from .redflags import human_check_hits, red_flag_hits
 from .register import Register, RegisterWriteError
+from .safety import acute_hits, crisis_hits, name_ok
 from .schema import REASON_PRIORITY, Decision, ModelResult
 
 NON_BOOKING = re.compile(
@@ -38,6 +39,8 @@ NAME_STOP = {"hai", "he", "is", "the", "my", "mera", "meri", "a", "ji", "sir", "
 TITLES = {"ji", "sir", "madam", "aunty", "uncle", "mr", "mrs", "ms", "dr", "shri", "smt", "avaru", "avru", "garu"}
 
 SAY = {
+    "crisis": "I am asking a person from the clinic to call you right now. If you are in danger, please call 108. "
+              "You can also talk to someone free, any time, on Tele-MANAS: 14416.",
     "escalate": "This sounds urgent. Please call 108 now. I am also alerting the clinic staff.",
     "human_check": "Before we book, I am asking the clinic staff to call you back now about this. If it gets worse, call 108.",
     "handoff": "I will pass this to the clinic staff; they will call you back in the morning.",
@@ -86,7 +89,9 @@ def pick_name(text: str, mr: ModelResult, trace: list[str]) -> Optional[str]:
     ex = mr.extraction
     if ex and ex.patient_name:
         cand = _clean_name(ex.patient_name)
-        if cand and not _plausible_name(cand):
+        if cand and not name_ok(cand):
+            trace.append("model name has characters that are not allowed in a name; ignored")
+        elif cand and not _plausible_name(cand):
             trace.append(f"model name {ex.patient_name!r} looks like day/time/booking words; ignored")
         elif cand and _is_doctor(cand, text):
             trace.append(f"model name {ex.patient_name!r} is the doctor in the transcript; ignored")
@@ -183,8 +188,11 @@ class Guard:
         ref_d = reference.date()
         ref_naive = reference.replace(tzinfo=None)
 
+        # 0. crisis: never a booking, whatever else the caller asked for
+        if crisis_hits(utterance):
+            return Decision(action="escalate", tier="crisis", say=SAY["crisis"], trace=["red flag: crisis statement"])
         # 1. red flags: deterministic list first; the model's flag also escalates (cheap to over-escalate)
-        hits = red_flag_hits(utterance)
+        hits = sorted(set(red_flag_hits(utterance)) | set(acute_hits(utterance)))
         if hits:
             return Decision(action="escalate", tier="urgent", say=SAY["escalate"], trace=[f"red flag list: {hits}"])
         if mr.extraction and mr.extraction.red_flag:
