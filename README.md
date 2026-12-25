@@ -59,6 +59,24 @@ Set `GROQ_API_KEY` in `.env` to use the hosted model, or `GUARD_MODEL=qwen3:4b` 
 - [docs/EVALUATION.md](docs/EVALUATION.md): blind ledger, failure analysis, limits, roadmap
 - [data/TAXONOMY.md](data/TAXONOMY.md): what counts as a correct decision, written before the code
 
+## The story
+
+**Why I built it.** Voice agents get booking dates wrong, often by a day. The usual date library returned nothing for phrases like "kal shaam saade chaar baje". A clinic can't work with that, so I moved the decision out of the model and into code that can be checked.
+
+**What I learned**
+
+- Let the model handle the words, and let code make the decisions that must be right
+- Test on cases written separately and run once, or the fixes start to fit the test
+- Attacking my own project found real holes: hostile text in a patient's name was stored and read back
+
+**With more time**
+
+- Have fluent Hindi and Kannada speakers check the test cases, which are all AI-written
+- Test with real speech, where the words themselves arrive wrong
+- Have a clinician review the danger signs
+
+**Where it stands.** Finished as a demo, and live. Not for real patients.
+
 ## Known limits
 
 - Dates in Devanagari or Kannada script are not understood. The guard asks again.
